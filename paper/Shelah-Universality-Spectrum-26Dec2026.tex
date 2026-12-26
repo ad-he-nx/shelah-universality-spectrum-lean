@@ -1,0 +1,803 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools}
+\usepackage[left=27mm,right=27mm,top=26mm,bottom=26mm,headheight=15pt,headsep=8mm,footskip=12mm]{geometry}
+\usepackage{xcolor,microtype,fancyhdr,titlesec,booktabs,tabularx,array,needspace}
+\usepackage[unicode,colorlinks,bookmarksopen]{hyperref}
+\definecolor{navy}{HTML}{15334B}
+\definecolor{teal}{HTML}{006961}
+\definecolor{slate}{HTML}{506678}
+\hypersetup{linkcolor=teal,urlcolor=teal,citecolor=teal,pdfauthor={Adam Henriksson},pdftitle={A positive answer to Shelah’s universality spectrum problem for countable theories}}
+\urlstyle{same}
+\newcommand{\running}{Shelah’s universality spectrum problem}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{slate}\running}
+\fancyhead[R]{\sffamily\small\color{slate}Adam Henriksson}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate}Model theory\quad $\cdot$\quad 26 December 2026}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{first}{\fancyhead{}}
+\titleformat{\section}{\normalfont\large\sffamily\bfseries\color{navy}}{\color{teal}\thesection}{.68em}{}
+\titlespacing*{\section}{0pt}{11pt plus 3pt minus 1pt}{5pt}
+\titleformat{\subsection}{\normalfont\normalsize\sffamily\bfseries\color{teal}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{8pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus .6pt minus .4pt}
+\setlength{\emergencystretch}{1.7em}
+\linespread{1.055}
+\raggedbottom
+\widowpenalty=9000\clubpenalty=9000
+\newcommand{\lead}[1]{\par\needspace{3\baselineskip}\textbf{\color{navy}#1.}\enspace}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\Doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\newcommand{\proofmap}[1]{\par\begingroup\small\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.415\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule\textbf{Result}&\textbf{Lean declaration}\\\midrule
+#1\bottomrule
+\end{tabularx}\par\endgroup}
+\newcommand{\N}{\mathbb N}
+\newcommand{\T}{\mathcal T}
+\newcommand{\U}{\mathcal U}
+\newcommand{\G}{\mathcal G}
+\newcommand{\cP}{\mathcal P}
+\newcommand{\Th}{\operatorname{Th}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\dom}{\operatorname{dom}}
+\newcommand{\ee}{\hookrightarrow_{\mathrm{el}}}
+\newcommand{\we}{\hookrightarrow_{\mathrm{w}}}
+\newcommand{\su}{\mathsf S}
+\newcommand{\el}{\mathrm{el}}
+\newcommand{\wk}{\mathrm{w}}
+\newcommand{\ind}{\mathrm{i}}
+
+\begin{document}
+\setlength{\abovedisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\belowdisplayskip}{5pt plus 2pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\thispagestyle{first}
+{\sffamily\small\color{slate}Preprint\quad $\cdot$\quad 11 December 2026\hfill Revised 26 December 2026\par}
+\vspace{12pt}
+{\sffamily\bfseries\fontsize{19}{23}\selectfont\color{navy}A positive answer to Shelah’s universality\\spectrum problem for countable theories\par}
+\vspace{3pt}
+{\sffamily\large\color{navy}Adam Henriksson\par}
+\vspace{7pt}
+{\small\textbf{Abstract.}
+A model is universal if every model of its theory of the same
+cardinality embeds elementarily into it. We construct a graph on
+$\N$ whose complete theory has the least universality spectrum among
+complete theories in countable languages with infinite models.
+The graph can have arbitrarily large prescribed girth, and in every
+model of its theory each edge has an endpoint of degree at most two.
+For any infinite $\lambda\le\mu$, the least number of $\mu$-sized
+hosts needed to accommodate all $\lambda$-sized models is as large as
+possible, even for injective edge-preserving maps. A relational theory
+with quantifier elimination, joint embedding and amalgamation attains
+the same maximum for ordinary embeddings. For disjoint sums we give
+an exact formula in terms of partial products indexed by completions.
+The main results have been formalized in Lean~4.
+This preprint has not undergone peer review.\par}
+
+\section{Introduction}
+
+Let $T$ be a complete first-order theory. At which infinite cardinals
+$\lambda$ does it have a universal model? Under the generalized
+continuum hypothesis every uncountable $\lambda$ larger than the size
+of the theory has this property \cite[Section~1]{r4}. Without that
+hypothesis the answer can depend on both $T$ and $\lambda$.
+Kojman and Shelah \cite{r4} studied the universality spectrum of stable
+unsuperstable theories. Shelah \cite[Problem~2.3(2)]{r10} asked which
+theories have the smallest spectrum. We show that a single graph
+theory attains the intersection of all the spectra in the countable
+language case.
+
+We work in ZFC. Unless otherwise specified, $T$ ranges over complete
+theories in countable languages having an infinite model. For infinite
+$\lambda\le\mu$, call a family of $\mu$-sized models of $T$ universal
+at $(\lambda,\mu)$ if every $\lambda$-sized model of $T$ embeds
+elementarily into some member. Call the members \emph{hosts} and write
+$u_T(\lambda,\mu)$ for the least size of such a family. Thus
+\[
+ \Sp(T)=\{\lambda\ge\aleph_0:u_T(\lambda,\lambda)=1\}.
+\]
+See \cite[Definition~2.1]{r4}. For graphs the superscripts $\wk$,
+$\ind$ and $\el$ indicate injective edge-preserving maps, induced
+embeddings and elementary embeddings, respectively. All hosts remain
+models of the specified theory, whatever the maps allowed.
+We take the girth of a forest to be infinite.
+
+\lead{Theorem 1}
+For each integer $g\ge3$ there exists a simple graph $G$ on $\N$
+whose complete theory $\G=\Th(G)$ in the language of adjacency
+satisfies, simultaneously for all infinite $\lambda\le\mu$,
+\begin{equation}\label{eq:max}
+ u^{\wk}_{\G}(\lambda,\mu)=u^{\ind}_{\G}(\lambda,\mu)
+ =u^{\el}_{\G}(\lambda,\mu)=\max_T u_T(\lambda,\mu).
+\end{equation}
+Every model of $\G$ has girth at least $g$ and no edge between two
+vertices of degree at least three. In particular every nonempty
+finite subgraph has a vertex of degree at most two. Moreover,
+\begin{equation}\label{eq:least}
+ \Sp(\G)=\bigcap_T\Sp(T).
+\end{equation}
+More precisely, if $(H_i)_{i\in I}$ is weakly universal for $\G$ at
+$(\lambda,\mu)$, then for every such $T$ there is an elementarily
+universal family $(J_i)_{i\in I}$ for $T$ with the same index set.
+
+The quantities in \eqref{eq:max} are well defined. By
+L\"owenheim--Skolem, each $T$ has a model of size $\lambda$. Take all
+models on a fixed set of that size and extend each elementarily to
+size $\mu$. This gives a covering family and shows $u_T(\lambda,\mu)>0$.
+Renaming symbols allows the comparison to range over a set of languages.
+
+Equality \eqref{eq:least} gives a least spectrum under inclusion,
+also after restriction to uncountable cardinals. In the reverse
+inclusion order of \cite[Definition~8.3(4)]{r10}, this makes the
+theory a greatest element. Convention~8.1 of \cite{r10} uses ordinary
+embeddings and assumes joint embedding, amalgamation and, for complete
+theories, quantifier elimination. Section~3 gives a relational witness
+meeting those requirements. The graph in Theorem~1 has the additional
+property that even weak embeddings give the maximum.
+
+\subsection*{Which cardinals occur in every spectrum?}
+Kojman and Shelah \cite[Section~6]{r4} found theories with a greatest
+spectrum in certain classes. A different question of Shelah
+\cite[Question~1.1]{r9}, \cite[Question~0.1]{r11}, going back to
+\cite[Section~4]{r8}, asks whether the common uncountable cardinals are
+exactly
+\[
+ \{\lambda>\aleph_0:2^{<\lambda}=\lambda\}.
+\]
+At these cardinals special models exist and are universal
+\cite[Section~10.4]{r2}. The converse would require a theory without
+a universal model at each uncountable $\lambda$ with $2^{<\lambda}>\lambda$.
+For $\lambda<2^{\aleph_0}$ one can use a theory with continuum many
+complete one-types over the empty set. A universal model must realize
+all of them. Kojman and Shelah \cite{r3} also give a large class of
+cardinals with no universal linear order in ZFC and obtain corresponding
+results for theories with the strict order property. We do not determine
+the common cardinals. Equation \eqref{eq:least} reduces that question
+to the one theory $\G$.
+
+For countably many theories one can form a disjoint sum, as in
+Shelah's construction of countable intersections \cite[Fact~1.1]{r11}.
+With continuum many theories, a separate predicate for each summand
+would exceed the language bound. Instead we use a countable supply of
+structures meeting all finite requirements. A summand can then be
+recognized by its complete theory. Sections~2 and~3 describe the
+transfer of families. Section~4 builds the sparse graph and Section~5
+computes the universality numbers of disjoint sums.
+
+\section{An array of equivalence classes}
+
+Fix a countable relational language $L$ with infinitely many symbols
+of each positive arity and no nullary symbols. For each $L$-sentence
+$\sigma$ having an infinite model choose a countably infinite model
+$B_\sigma$ of it. Form a disjoint sum $D$ of countably many copies of
+each $B_\sigma$. The equivalence relation $E$ records membership in the
+same copy. The $L$-relations hold only inside copies. Write $D_a$ for
+the structure on the class of $a$. By construction,
+\begin{equation}\label{eq:ample}
+ \text{every $L$-sentence with an infinite model holds in some $D_a$.}
+\end{equation}
+For an $L$-formula $\varphi$ on a specified list of $n$ variables,
+including $n=0$, define a test
+\begin{equation}\label{eq:test}
+ P_\varphi(a,\bar b)\quad\Longleftrightarrow\quad
+ \bigwedge_{i=1}^n E(a,b_i)\ \text{ and }\ D_a\models\varphi(\bar b).
+\end{equation}
+Relativizing quantifiers to $E(a,\cdot)$ defines the test in $D$.
+The tuple may have repetitions. For a tautology in one variable the
+test asserts membership in the class.
+
+The next two lemmas use a more general setting. Let $S$ be an
+ambient theory. In each $M\models S$ certain elements $a$, called
+representatives, designate nonempty $L$-structures $M_a$ with specified
+injections into $M$. Identify each $M_a$ with its image when evaluating
+tests. Assume a single ambient formula for each $\varphi$ defines,
+uniformly in $M$, that $a$ is a representative, the tuple lies in its
+image and $\varphi$ holds in $M_a$. These images need not partition $M$.
+
+\lead{Lemma 2}
+Suppose some $D\models S$ satisfies \eqref{eq:ample}. Let $\lambda$
+be infinite and at least the size of the ambient language. Every
+$L$-structure $B$ of size $\lambda$ embeds elementarily into $M_a$ for
+some $M\models S$ of size $\lambda$ and some representative $a$.
+
+\begin{proof}
+Introduce a name $c_b$ for every $b\in B$ and a name $a$. Require
+$P_\varphi(a,\bar c_{\bar b})$ whenever $B\models\varphi(\bar b)$.
+For a finite list, take the conjunction of the underlying $L$-formulas
+and bind the finitely many distinct names existentially, using the
+same variable for each occurrence of a given name. This sentence holds
+in $B$. By \eqref{eq:ample} it holds in some $D_a$, whose witnesses
+realize the list in $D$.
+
+Compactness realizes all requirements. The one-variable tautology puts
+all names in the designated image. Inequalities separate distinct
+names, and testing either a formula or its negation gives elementarity.
+Downward L\"owenheim--Skolem in the expanded language gives the required
+size, since the $\lambda$ distinct names supply the lower bound.
+\end{proof}
+
+\lead{Lemma 3}
+If $f:M\to N$ between models of $S$ preserves every test $P_\varphi$,
+then for each representative $a$ it restricts to an elementary embedding
+$M_a\ee N_{f(a)}$.
+
+\begin{proof}
+The tautology test and nonemptiness show that $f(a)$ is a representative
+and the image lies in $N_{f(a)}$. At a tuple in $M_a$ apply the test
+for whichever of $\varphi$ and $\neg\varphi$ holds. The truth values
+agree. This includes inequalities, giving injectivity, and sentences,
+corresponding to $n=0$.
+\end{proof}
+
+For the original disjoint sum, elementary embeddings between models
+of $\Th(D)$ preserve the relativized tests. Section~5 describes the
+class structures in all such models.
+
+\section{Combining the possible images}
+
+Let $T$ be a complete $L$-theory with an infinite model. Let $\lambda
+\le\mu$ be infinite with the ambient language of size at most $\lambda$
+and $|L|\le\mu$. Assume the hypotheses of Lemma~2.
+
+\subsection*{A common target}
+For $H\models S$ of size $\mu$, consider the structures $H_a$ that
+model $T$. There are at most $\mu$ of them, each of size at most $\mu$.
+They all embed elementarily into a single model $J_T(H)$ of $T$ of
+size $\mu$. Indeed, take disjoint lists of names for their elementary
+diagrams. The existential closure of a finite part of each diagram
+holds in every model of $T$ by completeness. Such finite parts can
+be realized together. There are at most $\mu\cdot\mu=\mu$ names.
+Compactness and L\"owenheim--Skolem give the required size, including
+when the list is empty or $\mu$ is singular.
+
+For $B\models T$ of size $\lambda$ choose $C_T(B)\models S$ of size
+$\lambda$ as in Lemma~2. If the allowed maps between ambient models
+preserve all tests, then
+\begin{equation}\label{eq:transfer}
+ C_T(B)\longrightarrow H\qquad\Longrightarrow\qquad B\ee J_T(H).
+\end{equation}
+Indeed, Lemma~3 sends the chosen copy of $B$ elementarily into some
+$H_a$, which therefore models $T$ and embeds into $J_T(H)$. The
+choice of $C_T(B)$ is independent of $H$, and $J_T(H)$ is independent
+of $B$. Each host can consequently be replaced once for the entire
+family of inputs.
+
+\subsection*{Changing the language}
+Let $K$ be any countable language. Give each $K$-formula $\varphi$
+on $n$ variables its own $(n+1)$-ary relation of $L$, true of
+$(d,\bar b)$ precisely when $\varphi(\bar b)$ holds. The dummy first
+argument accommodates sentences even without nullary symbols. Interpret
+unused relations by fixed formulas of their arities. This presents
+each $K$-structure $M$, including its functions and constants, as
+an $L$-structure $M^L$ on the same set. Translation of formulas shows
+that elementary equivalence is preserved.
+
+Fix an infinite $M\models T$ for a complete $K$-theory $T$, and take
+$H\models\Th(M^L)$. Give the elements of $H$ names and adjoin to
+$T$ all the $K$-facts recorded by the predicates of $H$. A finite
+list of such facts is satisfiable in $M$ because the existential
+closure of the corresponding conjunction of atoms holds in $H$ and
+thus in $M^L$. Compactness and L\"owenheim--Skolem give a model of
+$T$ of size $|H|$ realizing all the facts. Composing an elementary
+embedding of a presentation into $H$ with this interpretation of names
+gives an elementary embedding of the original structure: there are
+predicates for both $\varphi$ and $\neg\varphi$.
+
+\subsection*{Ordinary embeddings}
+Taking $S=\Th(D)$, \eqref{eq:transfer} and the change of language
+already give a least spectrum. To obtain the stated relational witness,
+take $G$ from Theorem~1, proved independently in Section~4, and put
+$T^*=\Th(G^L)$. The preceding paragraph gives
+$u_\G^{\el}(\lambda,\mu)\le u_{T^*}(\lambda,\mu)$, and
+\eqref{eq:max} gives the reverse inequality.
+
+The theory $T^*$ eliminates quantifiers. Translate a formula to the
+original language and use its predicate, filling the dummy position
+with any available free variable. A sentence is equivalent to a truth
+constant by completeness. Every ordinary embedding between models of
+$T^*$ is therefore elementary. For any theory a family universal for
+elementary embeddings is also universal for ordinary ones, so $T^*$
+attains the maximum for ordinary embeddings as well.
+
+The common-target argument gives joint embedding. For amalgamation
+identify the images of a common model $A$ in $B$ and $N$ and combine
+their elementary diagrams with shared names on $A$. In a finite part
+of the diagram of $N$, existentially bind the names outside $A$. The
+resulting formula over $A$ holds in $N$, hence in $A$ and then in $B$.
+Compactness gives the amalgam.
+
+\subsection*{A variant for joint embedding}
+For an incomplete $L$-theory with an infinite model and joint embedding,
+keep all designated models of the theory and take their atomic and
+negated atomic diagrams. A finite list of constraints can be met by
+jointly embedding the finitely many models involved together with an
+infinite model. Compactness and L\"owenheim--Skolem yield
+\eqref{eq:transfer} with an ordinary embedding on the right.
+
+\section{Encoding diagrams in a sparse graph}
+
+Graphs can encode arbitrary structures \cite[Section~5.5]{r2}. Here
+the code must survive every injective edge-preserving map even if the
+host adds edges. We record true formulas at a single root using finite
+configurations of edges and inequalities. We will realize all the
+records at the relevant roots of a host in a single target model.
+
+\subsection*{A countable table}
+Fix a countable language $\U$ with infinitely many function and
+relation symbols of every finite arity, including zero. Every countable
+language embeds into $\U$ by renaming symbols. For each $\U$-sentence
+$\sigma$ choose a structure $A_\sigma$ on $\N$ satisfying it if possible,
+and an arbitrary structure on $\N$ otherwise. This catalogue meets
+every finite list of requirements that can hold on $\N$, by taking
+their conjunction.
+
+Let $X$ consist of pairs $(\sigma,m)$ of a sentence and a natural
+number. For every $\U$-formula $\varphi$ on $n$ variables put
+\[
+ R_\varphi\big((\sigma_0,m_0),\ldots,(\sigma_n,m_n)\big)
+ \quad\Longleftrightarrow\quad A_{\sigma_0}\models\varphi(m_1,\ldots,m_n).
+\]
+The root selects the structure, and only the second coordinates of the
+other entries are read. A sentence gives a unary relation at the root.
+
+\subsection*{Tests preserved by weak embeddings}
+Use tests built from edges and inequalities by finite conjunction,
+substitution of variables and existential quantification. All of these
+operations preserve truth under injective edge-preserving maps.
+For example, the test for degree at least $m$ asks for $m$ distinct
+neighbours. We construct a graph $F$, an injection $e:X\to F$, a
+map $d:F\to X$ and for each $\varphi$ a test $Q_\varphi$ such that
+\[
+ \begin{aligned}
+ R_\varphi(\bar a)&\ \Longrightarrow\ F\models Q_\varphi(e\bar a),\\
+ F\models Q_\varphi(\bar v)&\ \Longrightarrow\ R_\varphi(d\bar v).
+ \end{aligned}
+\]
+The maps act coordinatewise. We need the converse decoding implication
+only in this fixed graph.
+
+\subsection*{Records and positions}
+Start with one data vertex for each element of $X$. For each pair
+$(\varphi,\bar a)$ with $\bar a\in X^{n+1}$ add a record and distinct
+position vertices $0,\ldots,n$ belonging to this record. Link position
+$i$ to the data vertex $a_i$. Link the record to its positions exactly
+when $R_\varphi(\bar a)$ holds. Give every link its own middle vertex,
+so it is now a path of length two. The original vertices are called
+hubs. Each hub has a role: data, record of $\varphi$ with its arity,
+or position $i$.
+
+Assign distinct natural numbers to the countably many roles. Attach
+leaves to give every hub at least five neighbours and start a separate
+ray at each hub. For a hub of role $j$, attach leaves along its ray so
+that the vertex at distance $j+1$ has degree four and all other ray
+vertices beyond the hub have degree three. To test for this role require
+degree at least five at the hub and a walk of length $j+1$ from it
+with no immediate reversal. Intermediate vertices must have degree at
+least three and the last vertex degree at least four.
+
+Only hubs have degree at least five. A qualifying walk must enter
+the ray, since all other neighbours of the hub have degree at most two.
+It must then go forward at every step. Thus the test reads the role
+exactly. Two distinct hubs have a common neighbour precisely when the
+hubs are linked.
+
+To test a row, require the data role at all arguments, including the
+root. Ask for a record of the specified role and, for each $i$, a
+position of role $i$ linked to both that record and the given data
+hub. Even a sentence requires position zero, so a false record cannot
+pass. A true record has just one position of each required role.
+This recovers the tuple even when some arguments coincide.
+
+\subsection*{Subdivision and recovery}
+For a simple graph $K$, subdivide every edge once, using a distinct
+middle vertex for its unordered pair of endpoints, and attach
+countably many leaves to each old vertex. In the new graph $K'$
+the test
+\[
+ x\ne y,\qquad \deg(x),\deg(y)\ge3,\qquad
+ \exists z\ (x\sim z\land z\sim y)
+\]
+recovers exactly the old adjacency relation. Only old vertices have
+degree at least three, and a common neighbour of distinct old vertices
+must be the middle vertex of their edge.
+
+Apply this operation $g+1$ times to the graph of hubs and rays to
+obtain $F$. Repeatedly substituting the displayed test for adjacency
+recovers the relation used for the roles and links. Every vertex
+required by the role and row tests participates in a recovered edge,
+so the substitutions introduce no additional rows. Send each datum to
+its hub by $e$. Define $d$ to invert $e$ on its image and to take any
+fixed value elsewhere. The resulting tests satisfy both implications
+for $R_\varphi$.
+
+\subsection*{Girth and degrees}
+Let $W$ be a nonempty finite set in $K'$ in which every vertex has
+at least two distinct neighbours in $W$. No new leaf belongs to $W$.
+A middle vertex in $W$ has both endpoints in $W$. Hence the old
+vertices in $W$ form a nonempty, strictly smaller set in which each
+vertex has two distinct neighbours in $K$. Indeed, distinct incident
+middle vertices correspond to distinct other endpoints. Each subdivision
+therefore raises any lower bound for the size of such a set by at
+least one. The vertices of a cycle form such a set, so $F$ has girth
+at least $g$.
+
+Every edge in the last subdivision meets a vertex of degree at most
+two. Failure would be witnessed by an edge and two lists of three
+distinct neighbours, one list at each endpoint. A cycle of a specified
+length below $g$ also has a finite witness. Both restrictions therefore
+hold throughout $\Th(F)$. In any nonempty finite subgraph, either an
+edge supplies a vertex of degree at most two or every vertex is isolated.
+
+There are countably many formulas and tuples and at most countably
+many auxiliary vertices at each step. The injection $e$ shows that
+$F$ is infinite. Transport it along a bijection with $\N$ to obtain
+$G$ and let $\G=\Th(G)=\Th(F)$.
+
+\subsection*{Encoding an input}
+Fix a countable language $K$, an injection of its symbols into $\U$
+respecting kinds and arities, and a complete $K$-theory $T$ with an
+infinite model. For a $K$-formula $\varphi$ write $Q_\varphi$ for the
+test of its renamed formula. For $B\models T$ of size $\lambda$ we seek
+a root $r$ and an assignment $b\mapsto f(b)$ in a model of $\G$
+such that, for every tuple and formula, including sentences,
+\[
+ B\models\varphi(\bar b)\quad\Longrightarrow\quad
+ Q_\varphi(r,f\bar b).
+\]
+
+A finite list is realizable in $F$. Conjoin its underlying formulas,
+rename them into $\U$ and existentially bind the distinct elements,
+using one variable for each. The resulting sentence $\sigma$ has a
+model on $\N$: take a countably infinite elementary submodel of $B$
+and interpret unused symbols arbitrarily. Hence $A_\sigma\models\sigma$.
+For witnesses $m_b$ in $A_\sigma$, use $r=e(\sigma,0)$ and
+$f(b)=e(\sigma,m_b)$. The first table implication provides all the
+required tests.
+
+Compactness and L\"owenheim--Skolem give a model $C_T(B)$ of $\G$
+of size $\lambda$ realizing the entire diagram of tests. To ensure
+the size, one may add $\lambda$ pairwise distinct auxiliary names
+before applying compactness, since $F$ is infinite. The root and
+assignment are kept fixed for this input.
+
+\subsection*{Decoding a host}
+Fix an infinite $M\models T$ and a host $H\models\G$ of size $\mu$.
+Call a vertex $s$ \emph{live} if $H\models Q_\sigma(s)$ for every
+$K$-sentence $\sigma$ true in $M$. For each live $s$ collect all
+facts $\varphi(\bar h)$ for which $H\models Q_\varphi(s,\bar h)$.
+This is an external collection of first-order tests and requires
+no truth predicate in $H$.
+
+Any finite list at one live root is jointly realizable in $M$.
+Otherwise, writing $\delta(\bar x)$ for its conjunction using a single
+variable for each distinct argument, we would have
+$M\models\neg\exists\bar x\,\delta(\bar x)$. The negative sentence
+would also pass its test at $s$. Take the conjunction of all these
+graph tests and existentially bind the vertices, keeping one root
+throughout. The resulting sentence holds in $H$, hence in $F$.
+The second table implication decodes the witnesses in $F$. The first
+coordinate of the decoded root selects a single $A_\tau$, and the
+second coordinates of the arguments give an assignment in its
+$K$-reduct. This assignment would satisfy $\delta$ in a structure
+satisfying $\neg\exists\bar x\,\delta$, a contradiction.
+
+Introduce names $c_{s,h}$ indexed by $H\times H$. At every live root
+$s$, impose all the collected facts with $h$ named by $c_{s,h}$.
+Different roots have disjoint lists of names, so every finite set of
+requirements can be met in $M$. Compactness and L\"owenheim--Skolem
+give a model $J_T(H)$ of $T$ of size $\mu$ interpreting the names by
+$b_{s,h}$. Here $\mu^2=\mu$, and extra distinct names may again be
+used to ensure size $\mu$, even if there are no live roots.
+
+For a weak embedding $u:C_T(B)\we H$, every test survives. Since
+$B\equiv M$, the root $u(r)$ is live. The map
+\[
+ b\longmapsto b_{u(r),\,u(f(b))}
+\]
+preserves all true formulas. Applying this also to inequalities and
+negated formulas proves that the map is an elementary embedding.
+This is \eqref{eq:transfer} for weak graph embeddings.
+
+\subsection*{Proof of Theorem 1}
+Replace each host $H$ in a weakly universal family by $J_T(H)$.
+The index set is unchanged, and
+\[
+ u_T(\lambda,\mu)\le u_\G^{\wk}(\lambda,\mu)
+ \le u_\G^{\ind}(\lambda,\mu)\le u_\G^{\el}(\lambda,\mu).
+\]
+Taking $T=\G$ forces equality among the three graph numbers. This
+proves \eqref{eq:max}. Setting $\mu=\lambda$ gives \eqref{eq:least},
+since each number is positive. The same graph works for all pairs
+of sizes.\hfill$\square$
+
+\subsection*{Forcing extensions}
+Individual spectra may change in a forcing extension, but the same
+graph still witnesses the comparison. Fix the catalogue, graph and
+tests in the ground model. The extension has the same finite formulas
+and preserves truth in each fixed structure. If a sentence has no
+infinite model, completeness gives a finite proof of contradiction
+from the sentence and finitely many lower bounds on size. That proof
+persists. Thus the old catalogue still meets every sentence having a
+model on $\N$ in the extension. The two table implications concern
+fixed finite tests and tuples, so they persist as well. Renaming and
+the host construction can now be performed in the extension for its
+theories and cardinals. This observation is separate from the formal
+proofs.
+
+\section{An exact product formula}
+
+Let $L$ be a relational language of infinite cardinality $\kappa$,
+with each symbol of positive finite arity. Let $A$ be a satisfiable
+$L$-theory containing the axioms of infinity. Write $\T$ for its
+complete consistent extensions, closed under logical consequence.
+
+Equivalently, start with a nonempty closed family of complete theories
+of infinite structures in the logic topology. A basic open set consists
+of the theories containing a given sentence. Take $A$ to be the common
+sentences of the family. Every outside point contains a sentence whose
+basic open set misses the family. Its negation belongs to $A$, excluding
+that point. Conversely the set of completions of $A$ is closed.
+
+For every sentence $\sigma$ consistent with $A$, choose a model of
+$A\cup\{\sigma\}$ of size $\kappa$. Take $\kappa$ copies of each chosen
+model in a disjoint sum, with an equivalence relation $E$ for lying
+in the same summand. Let $\su_A$ be its complete theory. We will see
+that this theory is independent of the choices.
+
+For $\nu\ge\kappa$ fix a set of size $\nu$. A \emph{profile} at
+$\nu$ is a partial function $p$ on $\T$ with $|\dom p|\le\nu$, where
+$p(T)$ is a model of $T$ on this fixed set. The domain can be empty.
+Write $\cP_\nu$ for the set of profiles. For $\kappa\le\lambda\le\mu$,
+$p\in\cP_\lambda$ and $q\in\cP_\mu$, define
+\begin{equation}\label{eq:profile}
+ p\preceq q\quad\Longleftrightarrow\quad
+ \dom p\subseteq\dom q\ \text{ and }\
+ p(T)\ee q(T)\quad(T\in\dom p).
+\end{equation}
+The embeddings in different coordinates are independent.
+
+\lead{Theorem 4}
+The universality number of the disjoint sum is
+\begin{equation}\label{eq:prod}
+ u_{\su_A}(\lambda,\mu)=
+ \min\bigl\{|\mathcal Q|:\mathcal Q\subseteq\cP_\mu,\
+      \forall p\in\cP_\lambda\ \exists q\in\mathcal Q\ (p\preceq q)\bigr\}.
+\end{equation}
+For $\lambda=\mu$ the right side is the cofinality of the preorder.
+In particular, for $\lambda\ge\kappa$,
+\begin{equation}\label{eq:one}
+ \lambda\in\Sp(\su_A)
+ \quad\Longleftrightarrow\quad
+ |\T|\le\lambda\ \text{ and }\ \lambda\in\bigcap_{T\in\T}\Sp(T).
+\end{equation}
+The size condition expresses the need for a single host to accommodate
+every completion.
+
+\subsection*{Elementary comparison of sums}
+Call a disjoint sum \emph{dense over $A$} if every class models $A$
+and every sentence consistent with $A$ holds in infinitely many
+classes. These requirements are first-order schemes. Relativize each
+axiom of $A$ to the class of an arbitrary representative. For each
+consistent sentence and each positive integer $m$, require $m$
+pairwise inequivalent representatives whose classes satisfy that
+sentence. Together with the equivalence axioms and the requirement
+that relations hold only within a class, these schemes hold in every
+model of $\su_A$.
+
+Conversely, all dense sums are elementarily equivalent. We prove this
+and characterize their elementary embeddings by a local comparison
+in the spirit of Feferman and Vaught \cite{r1}. For a formula $\psi$
+of the sum language with variables in a finite set $I$, we claim
+that there is a finite list $P$ of $L$-formulas on $I$ with the
+following property.
+
+Consider assignments to $I$ in two dense sums that induce the same
+partition of $I$ into equivalence classes. For each block, retain
+its assigned entries in the corresponding pair of classes and fill
+the other coordinates with elements of those classes. If for every
+block there is a choice of fillings for which the local tuples agree
+on $P$, the original assignments agree on $\psi$. Choices of fillings
+may differ from block to block.
+
+For equality, use local equality when both entries are in the same
+block. The partition decides $E$. For an $L$-atom use the local atom
+when all its entries are in one block. Otherwise it is false. Positive
+arity ensures there is a block to consider. For a Boolean combination
+take the union of the finite lists.
+
+For $\exists z\,\chi$, let $P'$ be the list for $\chi$ on
+$I\cup\{z\}$. For each Boolean pattern on $P'$ let $\delta$ be the
+conjunction specifying its signs. Use all the local formulas
+$\exists z\,\delta$ as the new list. If a witness lies in an occupied
+class, use that block's matching fillings and match the witness's
+pattern in the corresponding class. For each other occupied class
+choose a local value of $z$ arbitrarily and match its pattern in
+the same way.
+
+If the witness lies in a new class, fill the old coordinates there
+arbitrarily. The existential closure of its pattern is consistent
+with $A$. Density supplies an unused class on the other side realizing
+that sentence. In either case all extended blocks now meet the
+induction hypothesis. Interchanging the two sums gives the converse
+and proves the claim.
+
+The empty assignment gives elementary equivalence. A map that takes
+distinct classes to distinct classes by local elementary embeddings
+is elementary: transport each filling by the appropriate embedding.
+Conversely an elementary embedding preserves and reflects $E$ and
+restricts to an elementary embedding on each class by relativization.
+
+\subsection*{From sums to profiles}
+For $\nu\ge\kappa$ and $p\in\cP_\nu$, let $D_\nu(p)$ contain $\nu$
+copies of every chosen background model and $\nu$ copies of $p(T)$
+for every $T\in\dom p$. This sum is dense over $A$ and has size $\nu$.
+There are at most $\kappa$ background sentences and at most $\nu$
+extra coordinates. The background is nonempty even for the empty
+profile.
+
+For $H\models\su_A$ of size $\nu$, define $p_H\in\cP_\nu$ on the
+theories of the classes occurring in $H$. There are at most $\nu$
+of these theories. For each of them combine the corresponding classes
+into one elementary target of size $\nu$ as in Section~3 and transport
+it to the fixed set of size $\nu$. Each class embeds elementarily
+into its coordinate.
+
+If $p\in\cP_\lambda$, $|H|=\mu$ and $D_\lambda(p)\ee H$, each
+$p(T)$ embeds elementarily in a class of $H$ with theory $T$.
+Composition with the embedding into its coordinate gives $p\preceq
+p_H$. Hence a covering family of hosts yields a covering family of
+profiles with the same index set.
+
+\subsection*{From profiles to sums}
+Given $B\models\su_A$ of size $\lambda$, form $p_B$ as above. If
+$p_B\preceq q$ for $q\in\cP_\mu$, each class of $B$ embeds elementarily
+into the corresponding $q(T)$. Send distinct classes to distinct
+copies in $D_\mu(q)$. Since $\lambda\le\mu$ there are enough copies,
+also for singular $\mu$. By the comparison of sums the assembled
+map is elementary. This yields the reverse reduction, again with the
+same index set. Removing repetitions by taking ranges proves
+\eqref{eq:prod}, including attainment of the minimum.
+
+At $\lambda=\mu$ a profile covering every profile must cover each
+singleton-domain profile. Its domain is therefore all of $\T$, and
+its value at each $T$ is universal. Conversely, if $|\T|\le\lambda$
+and each coordinate has a universal model, these models form one
+profile covering all others. This proves \eqref{eq:one}.\hfill$\square$
+
+\subsection*{Languages of bounded size}
+Use $\kappa$ relation symbols of every positive arity and let $A$
+require only infinitude. A language of size at most $\kappa$ has at
+most $\kappa$ formulas on finite variable lists. The presentation by
+predicates and the transfer of families in Section~3 thus apply.
+The resulting $\su_A$ attains the maximum over complete theories
+with an infinite model and language size at most $\kappa$ for all
+$\kappa\le\lambda\le\mu$.
+
+There are exactly $2^\kappa$ completions. The upper bound counts sets
+of sentences. For the lower bound let each of $\kappa$ unary predicates
+independently be full or empty. The union of the domains in any
+covering family $\mathcal Q$ must contain all completions. Counting,
+as in the type argument in \cite[Introduction]{r3}, gives
+\[
+ 2^\kappa\le|\mathcal Q|\cdot\mu,\qquad
+ \mu<2^\kappa\ \Longrightarrow\ u_{\su_A}(\lambda,\mu)\ge2^\kappa .
+\]
+For $\kappa=\aleph_0$, formula \eqref{eq:prod} therefore computes
+the maximum in \eqref{eq:max}. In particular, if
+$\aleph_0\le\mu<2^{\aleph_0}$, then
+\[
+ u_\G^\wk(\aleph_0,\mu)=u_\G^\el(\aleph_0,\mu)=2^{\aleph_0}.
+\]
+The upper bound follows by counting graphs on $\N$ and extending
+each countable model elementarily to size $\mu$.
+
+\subsection*{Removing the language bound}
+When the language may grow with the cardinal, there is no absolute
+least spectrum. Indeed, set $\kappa=\lambda=\mu$ above. By Cantor's
+theorem there is a complete theory in a language of size at most
+$\lambda$ without a universal model at $\lambda$.
+
+On the other hand, every fixed complete theory $T$ with an infinite
+model has arbitrarily large cardinals in its spectrum. This follows
+from the theory of special models \cite[Section~10.4]{r2}, \cite{r6}.
+For a direct argument start with an infinite $M_0\models T$ at least
+as large as the language and any given bound. Given $M=M_n$, use
+constants for $M$ and a block of variables indexed by $M$. For every
+set of formulas with these parameters and variables that is finitely
+satisfiable in $M$, take a separate copy of the block. Require all
+the resulting formulas together with the elementary diagram of $M$.
+Finite lists are realizable independently on the different blocks.
+Compactness gives an elementary map $M_n\ee M_{n+1}$.
+
+Suppose two tuples in $B\models T$ and $M_n$, indexed by the same
+set, agree on all formulas. Adjoin to the tuple in $B$ any further
+block indexed by $M_n$. Its type over the old tuple, with the old
+entries replaced by their counterparts in $M_n$, is finitely
+satisfiable there: existentially bind the new variables of any finite
+part and use agreement on the old tuple. Hence the block is realized
+in $M_{n+1}$ and the extended tuples again agree on all formulas.
+
+Set $\theta=|\coprod_{n<\omega}M_n|=\sup_n|M_n|$. Name the elements
+of each stage separately. Require every formula in these names that
+holds at all sufficiently late stages under the given maps. Each
+finite list holds in some stage. Compactness and L\"owenheim--Skolem
+give a model $J\models T$ of size at most $\theta$. The names induce
+elementary maps $M_n\ee J$ that agree along the chain, since the
+corresponding equalities hold eventually. Thus $|J|\ge\sup_n|M_n|$
+and $|J|=\theta$.
+
+Index any $B\models T$ of size $\theta$ by the disjoint union of
+the stages. Start with empty tuples in $B$ and $M_0$, using completeness.
+Match the block indexed by $M_n$ in $M_{n+1}$ while retaining all
+earlier matches. The resulting map $B\to J$ is elementary since every
+finite tuple occurs by some stage. Thus $\theta\in\Sp(T)$. At this
+very cardinal a competing theory in a language of size at most
+$\theta$ lacks a universal model, proving the assertion.
+
+\section{Concluding remarks}
+
+Theorem~1 replaces the problem of determining the intersection of all
+countable-language spectra by the study of a single sparse graph.
+The counting argument for $\aleph_0\le\mu<2^{\aleph_0}$ does not
+determine what happens at larger host sizes. The construction also
+uses a choice of structure $A_\sigma$ for each sentence. Finding a
+familiar graph with the same extremal property remains an interesting
+question.
+
+\section*{Formal verification}
+The files use Lean~4.36.0 \cite{r7} and Mathlib \cite{r5}.
+All names below belong to \code{LeastSpectrum}. The catalogue can be
+any list with the stated realization property. The Lean subdivision
+reserves a vertex for each finite subset of old vertices. Unused
+vertices remain isolated and cannot affect a recovered edge. The
+formal theorem permits every natural $g$, in particular $g\ge3$.
+The forcing observation in Section~4 is outside the formalization.
+
+\proofmap{
+Theorem 1 & \code{graph\_universality}\\
+Transfer of families & \code{reduction\_maps}, \code{same\_index}\\
+Lemmas 2 and 3 & \code{Arrays.lemma2}, \code{Arrays.lemma3}\\
+Joint embedding variant & \code{Arrays.joint\_embedding\_variant}\\
+Ordinary embeddings & \code{ordinary\_comparison}\\
+Arbitrary catalogue & \code{catalogue\_comparison}\\
+Theorem 4 & \code{Sums.theorem4}, \code{Sums.product\_minimum}\\
+Closed families & \code{Sums.spectrum\_closed}\\
+Bounded languages & \code{Bounded.bounded\_maximum}, \code{Bounded.lower\_power}\\
+No absolute least spectrum & \code{Limit.arbitrarily\_large}, \code{Limit.no\_absolute\_least}\\
+}
+
+\par\needspace{5\baselineskip}
+\begingroup\small
+\textbf{Use of AI tools.} AI tools assisted with research, programming and writing. The main AI contributions
+to the proof came from ChatGPT (GPT-6.3 Astra). The author is responsible for the content.
+\par\endgroup
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1.8pt plus .5pt}
+\setlength{\parskip}{0pt}
+\bibitem{r1} S. Feferman and R. L. Vaught, The first order properties of products of algebraic systems, Fund. Math. 47 (1959), 57--103, \Doi{10.4064/fm-47-1-57-103}.
+\bibitem{r2} W. Hodges, Model Theory, Cambridge University Press, 1993, \Doi{10.1017/CBO9780511551574}.
+\bibitem{r3} M. Kojman and S. Shelah, Nonexistence of universal orders in many cardinals, J. Symbolic Logic 57 (1992), 875--891, \Doi{10.2307/2275437}.
+\bibitem{r4} M. Kojman and S. Shelah, The universality spectrum of stable unsuperstable theories, Ann. Pure Appl. Logic 58 (1992), 57--72, \Doi{10.1016/0168-0072(92)90034-W}.
+\bibitem{r5} The mathlib Community, The Lean mathematical library, in: Proc. 9th ACM SIGPLAN Int. Conf. Certified Programs and Proofs, 2020, 367--381, \Doi{10.1145/3372885.3373824}.
+\bibitem{r6} M. Morley and R. Vaught, Homogeneous universal models, Math. Scand. 11 (1962), 37--57, \Doi{10.7146/math.scand.a-10648}.
+\bibitem{r7} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in: Automated Deduction -- CADE 28, Springer, 2021, 625--635, \Doi{10.1007/978-3-030-79876-5_37}.
+\bibitem{r8} S. Shelah, Independence results, J. Symbolic Logic 45 (1980), 563--573, \Doi{10.2307/2273423}.
+\bibitem{r9} S. Shelah, No universal in singular, Boll. Unione Mat. Ital. 13 (2020), 361--368, \Doi{10.1007/s40574-020-00229-6}.
+\bibitem{r10} S. Shelah, Divide and conquer: dividing lines and universality, Theoria 87 (2021), 259--348, \Doi{10.1111/theo.12289}.
+\bibitem{r11} S. Shelah, \href{https://shelah.logic.at/files/224419/E103.pdf}{Theories with minimal universality spectrum}, Sh:E103, version of 11 October 2022.
+\end{thebibliography}
+\endgroup
+\end{document}

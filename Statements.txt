@@ -1,0 +1,54 @@
+LeastSpectrum.sparse_graph_spectrum.{u, v, w} (g : ℕ) :
+  ∃ G,
+    have S := FirstOrder.Language.graph.completeTheory ℕ;
+    LeastSpectrum.Eligible S ∧
+      (∀ (H : Type u) [inst : FirstOrder.Language.graph.Structure H] [H ⊨ S],
+          ∃ (x : H ⊨ FirstOrder.Language.Theory.simpleGraph),
+            ↑g ≤ (FirstOrder.Language.simpleGraphOfStructure H).egirth ∧
+              LeastSpectrum.Sparse LeastSpectrum.edge ∧
+                LeastSpectrum.SubgraphBound (FirstOrder.Language.simpleGraphOfStructure H)) ∧
+        (∀ (κ μ : Cardinal.{u}),
+            Cardinal.aleph0 ≤ κ →
+              κ ≤ μ →
+                LeastSpectrum.number S κ μ LeastSpectrum.weak = LeastSpectrum.number S κ μ LeastSpectrum.induced ∧
+                  LeastSpectrum.number S κ μ LeastSpectrum.induced = LeastSpectrum.univ S κ μ ∧
+                    IsGreatest (LeastSpectrum.values κ μ) (LeastSpectrum.univ S κ μ)) ∧
+          LeastSpectrum.spectrum S = LeastSpectrum.commonSpectrum ∧
+            ∀ (L : FirstOrder.Language) (T : L.Theory),
+              LeastSpectrum.Eligible T →
+                ∀ (κ μ : Cardinal.{u}) (I : Type u),
+                  LeastSpectrum.Covers S κ μ LeastSpectrum.weak I → LeastSpectrum.Covers T κ μ LeastSpectrum.elem I
+'LeastSpectrum.sparse_graph_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+LeastSpectrum.relational_spectrum.{u} :
+  ∃ L T,
+    L.IsRelational ∧
+      LeastSpectrum.Eligible T ∧
+        LeastSpectrum.Bounded.Eliminates T ∧
+          LeastSpectrum.Arrays.JEP T ∧
+            LeastSpectrum.Arrays.Amalgamates T ∧
+              (∀ (κ μ : Cardinal.{u}),
+                  Cardinal.aleph0 ≤ κ →
+                    κ ≤ μ →
+                      LeastSpectrum.number T κ μ LeastSpectrum.Arrays.ordinary = LeastSpectrum.univ T κ μ ∧
+                        IsGreatest (LeastSpectrum.ordinaryValues κ μ) (LeastSpectrum.univ T κ μ)) ∧
+                {κ | Cardinal.aleph0 ≤ κ ∧ LeastSpectrum.number T κ κ LeastSpectrum.Arrays.ordinary = 1} =
+                  LeastSpectrum.commonSpectrum
+'LeastSpectrum.relational_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+LeastSpectrum.Sums.disjoint_sum_spectrum.{u} {L : FirstOrder.Language} {A : L.Theory} [L.IsRelational]
+  (a : LeastSpectrum.Sums.Setup A) :
+  ∃ S,
+    S.IsComplete ∧
+      (∀ (M : S.ModelType), ∃ C, LeastSpectrum.Sums.Dense A C) ∧
+        ∀ (κ μ : Cardinal.{u}),
+          L.card ≤ κ →
+            κ ≤ μ →
+              IsLeast (LeastSpectrum.Sums.ProductSizes A κ μ) (LeastSpectrum.univ S κ μ) ∧
+                (κ ∈ LeastSpectrum.spectrum S ↔
+                  Cardinal.mk (LeastSpectrum.Sums.Point A) ≤ κ ∧
+                    ∀ (t : LeastSpectrum.Sums.Point A), κ ∈ LeastSpectrum.spectrum ↑t)
+'LeastSpectrum.Sums.disjoint_sum_spectrum' depends on axioms: [propext, Classical.choice, Quot.sound]
+LeastSpectrum.Limit.language_bound.{u} {L : FirstOrder.Language} {T : L.Theory} (ht : T.IsComplete)
+  (hi : ∃ M, Infinite ↑M) (θ : Cardinal.{u}) :
+  ∃ κ ≥ θ,
+    κ ∈ LeastSpectrum.spectrum T ∧ ∃ K S, K.card ≤ κ ∧ S.IsComplete ∧ (∃ M, Infinite ↑M) ∧ κ ∉ LeastSpectrum.spectrum S
+'LeastSpectrum.Limit.language_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

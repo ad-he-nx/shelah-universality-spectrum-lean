@@ -1,0 +1,159 @@
+version: v0.4
+
+project:
+  name: A positive answer to Shelah’s universality spectrum problem for countable theories
+  authors:
+    - Adam Henriksson
+  responsible_maintainers:
+    - Adam Henriksson
+  license: CC-BY-4.0
+  description: For each prescribed lower bound on girth, there is a graph on the natural numbers
+    whose complete theory has the least universality spectrum under inclusion among complete
+    theories in countable languages with an infinite model. For every pair of infinite cardinals
+    κ ≤ μ, the least number of μ-sized hosts needed to cover the κ-sized models attains the
+    largest elementary covering number in this class, even for injective edge-preserving maps
+    of graphs. A relational theory with quantifier elimination, joint embedding and amalgamation
+    gives the corresponding result for ordinary embeddings. A formula for dense disjoint sums
+    describes covering numbers using partial families of models indexed by completions. Without
+    a fixed bound on language size there is no least spectrum.
+
+classification:
+  arxiv:
+    - math.LO
+    - math.CO
+  msc2020:
+    - 03C55
+    - 03C50
+    - 03C45
+
+sources:
+  - type: paper
+    title: A positive answer to Shelah’s universality spectrum problem for countable theories
+    authors:
+      - Adam Henriksson
+    id: https://zenodo.org/records/25647231
+    location: v2, 26 December 2026, paper/Shelah-Universality-Spectrum-26Dec2026.pdf
+    relationship: formalizes
+    note: The paper directory contains the preprint and LaTeX source. The section on formal
+      verification lists the Lean declarations.
+  - type: paper
+    title: 'Divide and conquer: dividing lines and universality'
+    authors:
+      - Saharon Shelah
+    id: https://doi.org/10.1111/theo.12289
+    relationship: background
+    note: Problem 2.3(2) asks about smallest universality spectra. Convention 8.1 explains the
+      ordinary embedding setting.
+  - type: paper
+    title: Theories with minimal universality spectrum
+    authors:
+      - Saharon Shelah
+    id: https://shelah.logic.at/files/224419/E103.pdf
+    relationship: background
+    note: Question 0.1 concerns the characterization of the common uncountable cardinals.
+  - type: paper
+    title: The universality spectrum of stable unsuperstable theories
+    authors:
+      - Menachem Kojman
+      - Saharon Shelah
+    id: https://doi.org/10.1016/0168-0072(92)90034-W
+    relationship: background
+    note: Background on spectra and universal families.
+  - type: paper
+    title: The first order properties of products of algebraic systems
+    authors:
+      - Solomon Feferman
+      - Robert L. Vaught
+    id: https://doi.org/10.4064/fm-47-1-57-103
+    relationship: background
+    note: Background on first-order constructions from families of structures.
+  - title: First draft
+    type: paper
+    authors:
+      - Adam Henriksson
+    id: https://zenodo.org/records/25098803
+    relationship: background
+    note: v1, 11 December 2026. The comparison follows v2.
+
+status:
+  scope: Four declarations cover the graph construction, the ordinary embedding witness, the
+    disjoint sum formula and the obstruction for unbounded languages. The graph can depend on
+    the girth bound but works simultaneously for every pair of sizes. Novelty has not been established.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: LeastSpectrum.sparse_graph_spectrum
+      file: Solution.lean
+      comparator_config: comparator.json
+    - declaration: LeastSpectrum.relational_spectrum
+      file: Solution.lean
+      comparator_config: comparator.json
+    - declaration: LeastSpectrum.Sums.disjoint_sum_spectrum
+      file: Solution.lean
+      comparator_config: comparator.json
+    - declaration: LeastSpectrum.Limit.language_bound
+      file: Solution.lean
+      comparator_config: comparator.json
+
+automation:
+  methods:
+    - method: agent
+      models:
+        - GPT-6.3 Astra
+      tool_setup: Mathematical development, programming and writing as described in the manuscript.
+    - method: agent
+      models:
+        - GPT-6
+      framework: OpenAI Codex
+      tool_setup: Lean 4, Mathlib, Lake, Comparator and Python for submission preparation and
+        local checks.
+  notes: AI tools assisted with research, programming and writing. The main AI contribution
+    to the proof came from GPT-6.3 Astra. OpenAI Codex (GPT-6) prepared the Lean comparison,
+    checked the statements against the preprint and ran the local tests.
+
+alignment:
+  statements:
+    - source: Theorem 1
+      lean: LeastSpectrum.sparse_graph_spectrum
+      module: Solution
+      status: proved
+      note: One graph realizes the least spectrum and the largest covering numbers. A weakly
+        covering graph family transfers to every eligible theory with the same index set.
+    - source: Section 3
+      lean: LeastSpectrum.relational_spectrum
+      module: Solution
+      status: proved
+      note: A relational witness with quantifier elimination, joint embedding and amalgamation
+        attains the maximum for ordinary embeddings.
+    - source: Theorem 4
+      lean: LeastSpectrum.Sums.disjoint_sum_spectrum
+      module: Solution
+      status: proved
+      note: The minimum size of a covering family for a dense disjoint sum is the minimum for
+        partial profiles. A universal host exists exactly when the completions fit in the given
+        cardinal and each has a universal model there.
+    - source: Section 5
+      lean: LeastSpectrum.Limit.language_bound
+      module: Solution
+      status: proved
+      note: Every fixed complete theory with an infinite model has arbitrarily large universal
+        cardinals where another theory in a possibly larger language has no universal model.
+
+fidelity:
+  divergences: Theorem 1 establishes the existence of a least spectrum. Identifying its uncountable
+    cardinals is a separate question (Shelah, Sh:E103, Question 0.1). The product formula assumes
+    an infinite relational language of positive arities, a satisfiable theory requiring infinite
+    models and input size at least the language cardinality. The Lean construction allows every
+    natural girth bound. Unused subdivision vertices are isolated. The forcing observation in
+    Section 4 is outside the formalization. The main proof file LeastSpectrum.lean is unchanged
+    from the 26 December archive. Separate files specify the statements for comparison and check
+    their types.
+
+review:
+  status: unchecked
+  notes: The preprint has not undergone peer review. Local checks of the formal statements and
+    proofs are described in the README.
